@@ -85,6 +85,7 @@ struct AudioRecallTests {
         let first = try add("Turn left")
         try add("No spicy, please")
         let dueBefore = first.nextReviewAt
+        dependencies.settings.translationPlays = 1
 
         let session = session()
         await waitUntil { session.isFinished }
@@ -103,12 +104,33 @@ struct AudioRecallTests {
         #expect(controls.isActive == false)
     }
 
-    @Test func playTwiceRepeatsTheTranslation() async throws {
+    @Test func theTranslationRepeatsWithTheSetPauses() async throws {
         try add("Turn left")
-        dependencies.settings.playTranslationTwice = true
-        let session = session()
+        dependencies.settings.thinkingGap = 6
+        dependencies.settings.translationPlays = 3
+        dependencies.settings.pauseAfterTranslation = 4
+        var sleeps: [Duration] = []
+        let session = session(sleep: { sleeps.append($0) })
         await waitUntil { session.isFinished }
-        #expect(speech.spoken.map(\.text) == ["Turn left", "[Turn left]", "[Turn left]"])
+
+        #expect(speech.spoken.map(\.text) == ["Turn left", "[Turn left]", "[Turn left]", "[Turn left]"])
+        // The thinking gap in three dots, then a pause after each of the three plays.
+        #expect(sleeps == [.seconds(2), .seconds(2), .seconds(2), .seconds(4), .seconds(4), .seconds(4)])
+    }
+
+    @Test func recallTimingSettingsPersistAndStayInRange() {
+        let defaults = UserDefaults(suiteName: "recall-timing-\(UUID().uuidString)")!
+        let settings = UserDefaultsSettingsStore(defaults: defaults)
+        settings.thinkingGap = 12
+        settings.translationPlays = 4
+        settings.pauseAfterTranslation = 7
+        let reloaded = UserDefaultsSettingsStore(defaults: defaults)
+        #expect(reloaded.thinkingGap == 12)
+        #expect(reloaded.translationPlays == 4)
+        #expect(reloaded.pauseAfterTranslation == 7)
+
+        defaults.set(99, forKey: "settings.translationPlays")
+        #expect(UserDefaultsSettingsStore(defaults: defaults).translationPlays == 2)
     }
 
     @Test func pauseStopsAndSkipMovesOn() async throws {

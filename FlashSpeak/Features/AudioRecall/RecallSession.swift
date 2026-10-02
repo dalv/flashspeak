@@ -2,9 +2,9 @@ import Foundation
 import Observation
 
 /// A hands-free audio recall session (PRD, Audio recall). For each phrase:
-/// the English in the male voice, a thinking gap with three dots, the
-/// translation in the female voice at the session speed (optionally
-/// twice), then a one-second hold.
+/// the English in the male voice, a thinking gap with three dots, then the
+/// translation in the female voice at the session speed, as many times as
+/// set, each followed by a pause (the last one is the hold).
 ///
 /// Practice only: it never writes reviews or changes a schedule
 /// (decision 0019).
@@ -43,9 +43,6 @@ final class RecallSession {
     private enum Step {
         case english, thinking, answer, hold
     }
-
-    static let holdAfterAnswer: Duration = .seconds(1)
-    static let pauseBetweenRepeats: Duration = .milliseconds(700)
 
     init(
         phrases: [Phrase],
@@ -197,14 +194,17 @@ final class RecallSession {
         case .answer:
             phase = .answer
             let role = VoiceRole.target(phrase.languageCode)
-            await dependencies.speech.speak(phrase.targetText, role: role, speed: settings.recallSpeed)
-            if settings.playTranslationTwice, !Task.isCancelled {
-                try await sleep(Self.pauseBetweenRepeats)
+            let pause = Duration.seconds(settings.pauseAfterTranslation)
+            for play in 0 ..< max(settings.translationPlays, 1) {
+                if play > 0 {
+                    try await sleep(pause)
+                }
                 await dependencies.speech.speak(phrase.targetText, role: role, speed: settings.recallSpeed)
+                try Task.checkCancellation()
             }
         case .hold:
             phase = .hold
-            try await sleep(Self.holdAfterAnswer)
+            try await sleep(.seconds(settings.pauseAfterTranslation))
         }
         try Task.checkCancellation()
     }

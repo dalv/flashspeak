@@ -286,9 +286,9 @@ Audio recall is a hands-free listening session: hear the English, try to say it 
 **Each phrase plays like this**
 
 1. The English phrase fades in and is spoken by the male English voice.
-2. Three dots appear one by one over a 5-second thinking gap. The user tries to say the translation out loud.
-3. The translation appears (native script and romanization) and is spoken by the female target-language voice at the session speed (slow by default).
-4. It stays on screen for 1 second after the audio ends.
+2. Three dots appear one by one over the thinking gap (5 seconds by default). The user tries to say the translation out loud.
+3. The translation appears (native script and romanization) and is spoken by the female target-language voice at the session speed (slow by default). It plays twice by default, with a 2-second pause after each play.
+4. After the last play's pause, the translation is still on screen.
 5. The next phrase starts.
 
 **Session**
@@ -311,7 +311,7 @@ Audio recall is a hands-free listening session: hear the English, try to say it 
 - The pause works in the thinking gap and after the translation.
 - Swipe to skip to the next phrase.
 
-**Settings for this mode:** thinking gap (3, 5 or 8 seconds; default 5), playback speed, and an option to play the translation twice.
+**Settings for this mode:** thinking gap (1–15 seconds; default 5), playback speed, how many times the translation plays (1–5; default 2), and the pause after each play (1–10 seconds; default 2).
 
 ## Flashcard recall
 

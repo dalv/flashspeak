@@ -37,8 +37,12 @@ final class UserDefaultsSettingsStore: SettingsStore {
         didSet { defaults.set(recallSpeed.rawValue, forKey: Keys.recallSpeed) }
     }
 
-    var playTranslationTwice: Bool {
-        didSet { defaults.set(playTranslationTwice, forKey: Keys.playTwice) }
+    var translationPlays: Int {
+        didSet { defaults.set(translationPlays, forKey: Keys.translationPlays) }
+    }
+
+    var pauseAfterTranslation: Int {
+        didSet { defaults.set(pauseAfterTranslation, forKey: Keys.pauseAfterTranslation) }
     }
 
     var recallSessionLength: RecallSessionLength {
@@ -76,10 +80,12 @@ final class UserDefaultsSettingsStore: SettingsStore {
         defaultSpeed = defaults.string(forKey: Keys.defaultSpeed).flatMap(PlaybackSpeed.init(rawValue:)) ?? .natural
         hasCompletedOnboarding = defaults.bool(forKey: Keys.onboarding)
         reverseFlashcards = defaults.bool(forKey: Keys.reverseFlashcards)
-        let gap = defaults.integer(forKey: Keys.thinkingGap)
-        thinkingGap = Self.thinkingGaps.contains(gap) ? gap : 5
+        thinkingGap = Self.stored(Keys.thinkingGap, in: Self.thinkingGapRange, default: 5, defaults)
         recallSpeed = defaults.string(forKey: Keys.recallSpeed).flatMap(PlaybackSpeed.init(rawValue:)) ?? .slow
-        playTranslationTwice = defaults.bool(forKey: Keys.playTwice)
+        translationPlays = Self.stored(Keys.translationPlays, in: Self.translationPlaysRange, default: 2, defaults)
+        pauseAfterTranslation = Self.stored(
+            Keys.pauseAfterTranslation, in: Self.pauseAfterTranslationRange, default: 2, defaults
+        )
         recallSessionLength = defaults.string(forKey: Keys.recallLength).flatMap(RecallSessionLength.init(rawValue:)) ?? .twenty
         reminderEnabled = defaults.bool(forKey: Keys.reminderEnabled)
         reminderTime = defaults.data(forKey: Keys.reminderTime)
@@ -104,8 +110,17 @@ final class UserDefaultsSettingsStore: SettingsStore {
         perLanguage[languageCode] = settings
     }
 
-    /// The thinking gaps offered in Settings, in seconds.
-    static let thinkingGaps = [3, 5, 8]
+    /// Audio recall timing offered in Settings: seconds, and times played.
+    static let thinkingGapRange = 1 ... 15
+    static let translationPlaysRange = 1 ... 5
+    static let pauseAfterTranslationRange = 1 ... 10
+
+    /// A stored number, or the default when it's missing or out of range.
+    private static func stored(_ key: String, in range: ClosedRange<Int>, default value: Int, _ defaults: UserDefaults) -> Int {
+        guard defaults.object(forKey: key) != nil else { return value }
+        let stored = defaults.integer(forKey: key)
+        return range.contains(stored) ? stored : value
+    }
 
     private enum Keys {
         static let currentLanguage = "currentLanguageCode"
@@ -117,7 +132,8 @@ final class UserDefaultsSettingsStore: SettingsStore {
         static let reverseFlashcards = "settings.reverseFlashcards"
         static let thinkingGap = "settings.thinkingGap"
         static let recallSpeed = "settings.recallSpeed"
-        static let playTwice = "settings.playTranslationTwice"
+        static let translationPlays = "settings.translationPlays"
+        static let pauseAfterTranslation = "settings.pauseAfterTranslation"
         static let recallLength = "settings.recallSessionLength"
         static let reminderEnabled = "settings.reminderEnabled"
         static let reminderTime = "settings.reminderTime"

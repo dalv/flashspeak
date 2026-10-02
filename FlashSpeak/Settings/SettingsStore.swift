@@ -10,10 +10,14 @@ protocol SettingsStore: AnyObject {
     // Review
     /// Flashcards show the target language on the front (listening practice).
     var reverseFlashcards: Bool { get set }
-    /// Audio recall: seconds between the English and the answer (3, 5 or 8).
+    /// Audio recall: seconds between the English and the translation.
     var thinkingGap: Int { get set }
     var recallSpeed: PlaybackSpeed { get set }
-    var playTranslationTwice: Bool { get set }
+    /// Audio recall: how many times the translation is spoken.
+    var translationPlays: Int { get set }
+    /// Audio recall: seconds after each time the translation is spoken,
+    /// including before the next English.
+    var pauseAfterTranslation: Int { get set }
     var recallSessionLength: RecallSessionLength { get set }
 
     // Reminders

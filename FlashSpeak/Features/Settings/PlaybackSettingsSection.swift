@@ -20,13 +20,20 @@ struct PlaybackSettingsSection: View {
             } label: {
                 SettingsRow("Audio recall speed") { EmptyView() }
             }
-            Picker(selection: $model.thinkingGap) {
-                ForEach(UserDefaultsSettingsStore.thinkingGaps, id: \.self) { Text("\($0) s").tag($0) }
-            } label: {
-                SettingsRow("Thinking gap in audio recall") { EmptyView() }
+            Stepper(value: $model.thinkingGap, in: UserDefaultsSettingsStore.thinkingGapRange) {
+                SettingsRow("Thinking gap", subtitle: "Audio recall, before the translation") {
+                    Text("\(model.thinkingGap) s")
+                }
             }
-            Toggle(isOn: $model.playTranslationTwice) {
-                SettingsRow("Play translations twice", subtitle: "In audio recall") { EmptyView() }
+            Stepper(value: $model.translationPlays, in: UserDefaultsSettingsStore.translationPlaysRange) {
+                SettingsRow("Translation plays", subtitle: "Audio recall") {
+                    Text(model.translationPlays == 1 ? "Once" : "\(model.translationPlays) times")
+                }
+            }
+            Stepper(value: $model.pauseAfterTranslation, in: UserDefaultsSettingsStore.pauseAfterTranslationRange) {
+                SettingsRow("Pause after translation", subtitle: "Audio recall, after each play") {
+                    Text("\(model.pauseAfterTranslation) s")
+                }
             }
             if !model.hasBetterVoice {
                 Button(action: onShowVoices) {

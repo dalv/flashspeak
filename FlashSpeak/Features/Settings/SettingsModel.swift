@@ -94,9 +94,14 @@ final class SettingsModel {
         set { settings.thinkingGap = newValue }
     }
 
-    var playTranslationTwice: Bool {
-        get { settings.playTranslationTwice }
-        set { settings.playTranslationTwice = newValue }
+    var translationPlays: Int {
+        get { settings.translationPlays }
+        set { settings.translationPlays = newValue }
+    }
+
+    var pauseAfterTranslation: Int {
+        get { settings.pauseAfterTranslation }
+        set { settings.pauseAfterTranslation = newValue }
     }
 
     var reverseFlashcards: Bool {
