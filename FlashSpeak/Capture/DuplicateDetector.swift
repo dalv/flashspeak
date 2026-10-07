@@ -4,14 +4,19 @@ import Foundation
 ///
 /// Exact: `ExactDuplicateMatcher` on English or translation. Near: cosine
 /// distance between English sentence embeddings below `nearThreshold`.
-/// The threshold was set from measured NLEmbedding distances (2026-10-01):
-/// "How much is this?" / "How much does this cost?" 0.52,
-/// "Can you say that again slowly?" / "Could you repeat that more slowly?" 0.59,
-/// "An iced Americano, please" / "A hot latte, please" 0.67 (not a duplicate),
-/// "Turn left" / "Turn right" 0.79. Near matches only ask "Save anyway?",
-/// so a miss or a false alarm is cheap.
+/// The threshold was set from NLEmbedding distances measured on the iOS 26
+/// simulator (2026-10-07). Paraphrases: "How much is this?" / "How much does
+/// this cost?" 0.135, "I don't understand" / "I don't get it" 0.166,
+/// "Can you say that again slowly?" / "Could you repeat that more slowly?" 0.175,
+/// "Where's the bathroom?" / "Where is the toilet?" 0.257 (missed).
+/// Different phrases: "I like coffee" / "I like tea" 0.198,
+/// "An iced Americano, please" / "A hot latte, please" 0.227,
+/// "Turn left" / "Turn right" 0.314, "My favorite drink is warm water." /
+/// "I enjoy learning Chinese." 0.548. The model scores topic overlap more than
+/// meaning, so only very close paraphrases are flagged. Near matches only ask
+/// "Save anyway?", so a miss is cheap.
 struct DuplicateDetector {
-    static let nearThreshold = 0.62
+    static let nearThreshold = 0.2
 
     let embeddings: any EmbeddingProvider
 

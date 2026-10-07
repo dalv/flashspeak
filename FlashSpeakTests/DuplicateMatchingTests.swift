@@ -41,4 +41,27 @@ struct DuplicateMatchingTests {
         let withEmpty = [ExactDuplicateMatcher.Candidate(english: "Hello", target: "")]
         #expect(ExactDuplicateMatcher.firstMatch(english: "Goodbye", target: "", in: withEmpty) == nil)
     }
+
+    private func embeddingDistance(_ a: String, _ b: String) -> Double {
+        let provider = NLSentenceEmbeddingProvider()
+        return DuplicateDetector.cosineDistance(provider.embedding(for: a)!, provider.embedding(for: b)!)
+    }
+
+    @Test(arguments: [
+        ("How much is this?", "How much does this cost?"),
+        ("I don't understand", "I don't get it"),
+        ("Can you say that again slowly?", "Could you repeat that more slowly?"),
+    ])
+    func closeParaphrasesAreNear(a: String, b: String) {
+        #expect(embeddingDistance(a, b) < DuplicateDetector.nearThreshold)
+    }
+
+    @Test(arguments: [
+        ("My favorite drink is warm water.", "I enjoy learning Chinese."),
+        ("Turn left", "Turn right"),
+        ("An iced Americano, please", "A hot latte, please"),
+    ])
+    func differentPhrasesAreNotNear(a: String, b: String) {
+        #expect(embeddingDistance(a, b) >= DuplicateDetector.nearThreshold)
+    }
 }
