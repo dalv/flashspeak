@@ -5,7 +5,7 @@ import SwiftUI
 ///
 /// Used for the translation result (`.leading`, hero size) and the
 /// flashcard back (`.center`, flashcard size, with the English on top).
-/// `controls` sits next to the play button (e.g. the speed control);
+/// `controls` sits next to the play button (e.g. the playing speed);
 /// `footer` goes below (e.g. word tiles). Content, so never glass.
 struct PhraseCard<Controls: View, Footer: View>: View {
     private let phrase: PhraseContent
@@ -111,21 +111,16 @@ private struct PhraseCardLabels: View {
 }
 
 #Preview(traits: .modifier(DesignSystemPreview())) {
-    @Previewable @State var speed = "Slow"
-
     ScrollView {
         VStack(spacing: DS.Spacing.l) {
             ForEach(SampleContent.languages) { language in
                 Group {
-                    PhraseCard(language.phrases[0], register: "Casual", onPlay: {}, controls: {
-                        SegmentedControl(selection: $speed, options: ["Natural", "Slow", "Word by word"], variant: .inline) {
-                            Text($0)
-                        }
+                    PhraseCard(language.phrases[0], register: "Casual", isPlaying: true, onPlay: {}, controls: {
+                        Text("Slow")
+                            .appTextStyle(.captionEmphasized)
+                            .foregroundStyle(DS.Color.inkSecondary)
                     })
-                    PhraseCard(language.phrases[1], showsEnglish: true, alignment: .center, onPlay: {}, controls: {
-                        Button("Word by word") {}
-                            .buttonStyle(.inline)
-                    })
+                    PhraseCard(language.phrases[1], showsEnglish: true, alignment: .center, onPlay: {})
                     .shadow(.card)
                 }
                 .languageTheme(language.theme)

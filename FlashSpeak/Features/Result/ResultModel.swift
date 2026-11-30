@@ -1,8 +1,9 @@
 import Foundation
 import Observation
 
-/// One translated phrase on the result card, before it is saved: playback,
-/// another version, clarifications with a way back, flagging and saving.
+/// One translated phrase on the result card, before it is saved: the
+/// options to pick from, playback, another version, clarifications with a
+/// way back, the character breakdown, flagging and saving.
 ///
 /// With `editing`, it works on a saved phrase (the full card in Manage
 /// cards): each new version is written to that phrase straight away, and
@@ -34,13 +35,29 @@ final class ResultModel: Identifiable, Hashable {
     /// The saved phrase being changed, if any.
     let editing: Phrase?
 
-    private(set) var current: TranslationResult
-    /// Earlier versions, most recent last; "Back to previous version" pops one.
-    private(set) var previousVersions: [TranslationResult] = []
-    private(set) var clarifications: [Clarification] = []
+    /// A set of equally natural translations and the one picked.
+    struct Version: Hashable {
+        var options: [TranslationResult]
+        var selected: Int
+    }
 
-    var speed: PlaybackSpeed
+    /// One to three options, most common first.
+    private(set) var options: [TranslationResult]
+    private(set) var selectedOption = 0
+    /// Earlier versions, most recent last; "Back to previous version" pops one.
+    private(set) var previousVersions: [Version] = []
+    private(set) var clarifications: [Clarification] = []
+    private(set) var breakdown: CharacterBreakdownModel
+
+    /// The selected option: what plays and what is saved.
+    var current: TranslationResult {
+        options[selectedOption]
+    }
+
     private(set) var isPlaying = false
+    /// The speed of the play in progress, shown next to the play button.
+    private(set) var playingSpeed: PlaybackSpeed?
+    private(set) var alternation = PlaybackAlternation()
     /// Index into `current.gloss` of the word being spoken.
     private(set) var highlightedWord: Int?
     private(set) var isRetrying = false
@@ -51,18 +68,31 @@ final class ResultModel: Identifiable, Hashable {
     private(set) var duplicate: DuplicateCheck = .none
 
     @ObservationIgnored private let dependencies: AppDependencies
+    /// Breakdowns already fetched this session, by target text, so
+    /// switching options doesn't fetch again.
+    @ObservationIgnored private var playbackID: UUID?
+    @ObservationIgnored private var loadedBreakdowns: [String: [CharacterEntry]] = [:]
 
-    init(english: String, source: PhraseSource, translation: TranslationResult, dependencies: AppDependencies) {
+    /// `options` must not be empty.
+    init(english: String, source: PhraseSource, options: [TranslationResult], dependencies: AppDependencies) {
+        precondition(!options.isEmpty, "A result needs at least one option")
         self.english = english
         self.source = source
-        current = translation
+        self.options = options
         self.dependencies = dependencies
         languageCode = dependencies.settings.currentLanguageCode
         register = dependencies.settings.settings(for: languageCode).register
-        speed = dependencies.settings.defaultSpeed
         sessionKey = UUID().uuidString
         editing = nil
+        breakdown = CharacterBreakdownModel(
+            text: options[0].targetText, languageCode: languageCode, saved: nil, client: dependencies.translation
+        )
+        refreshBreakdown()
         refreshDuplicateCheck()
+    }
+
+    convenience init(english: String, source: PhraseSource, translation: TranslationResult, dependencies: AppDependencies) {
+        self.init(english: english, source: source, options: [translation], dependencies: dependencies)
     }
 
     /// Works on a saved phrase.
@@ -71,10 +101,9 @@ final class ResultModel: Identifiable, Hashable {
         source = phrase.phraseSource
         languageCode = phrase.languageCode
         register = dependencies.settings.settings(for: phrase.languageCode).register
-        speed = dependencies.settings.defaultSpeed
         sessionKey = phrase.stableID?.uuidString ?? UUID().uuidString
         editing = phrase
-        current = TranslationResult(
+        options = [TranslationResult(
             targetText: phrase.targetText,
             romanization: phrase.pronunciation.isEmpty ? nil : phrase.pronunciation,
             reading: phrase.reading,
@@ -84,10 +113,17 @@ final class ResultModel: Identifiable, Hashable {
             usageNote: phrase.usageNote,
             level: phrase.level,
             promptVersion: phrase.promptVersion ?? ""
-        )
+        )]
         clarifications = phrase.clarifications
         saveState = .saved
         self.dependencies = dependencies
+        if let saved = phrase.characterBreakdown {
+            loadedBreakdowns[phrase.targetText] = saved
+        }
+        breakdown = CharacterBreakdownModel(
+            text: phrase.targetText, languageCode: phrase.languageCode, saved: nil, client: dependencies.translation
+        )
+        refreshBreakdown()
         refreshDuplicateCheck()
     }
 
@@ -118,25 +154,54 @@ final class ResultModel: Identifiable, Hashable {
 
     // MARK: - Playback
 
+    /// Auto-play is always at natural speed.
     func playIfAutoPlay() {
         guard dependencies.settings.autoPlay else { return }
-        play()
+        speak(at: .natural)
     }
 
+    /// Taps alternate Slow, Natural, Slow…; a tap while playing stops.
     func play() {
-        let speech = dependencies.speech
         if isPlaying {
-            speech.stop()
+            dependencies.speech.stop()
             return
         }
+        speak(at: alternation.takeTap())
+    }
+
+    private func speak(at speed: PlaybackSpeed) {
+        let speech = dependencies.speech
+        speech.stop()
         let text = current.targetText
+        let id = UUID()
+        playbackID = id
         isPlaying = true
+        playingSpeed = speed
         Task {
             await speech.speak(text, role: .target(languageCode), speed: speed) { [weak self] range in
                 self?.highlight(range, in: text)
             }
+            // A stopped play finishes after the next one has started.
+            guard playbackID == id else { return }
             isPlaying = false
+            playingSpeed = nil
             highlightedWord = nil
+        }
+    }
+
+    /// Plays one option from the picker, at natural speed.
+    func playOption(at index: Int) {
+        guard options.indices.contains(index) else { return }
+        dependencies.speech.stop()
+        Task {
+            await dependencies.speech.speak(options[index].targetText, role: .target(languageCode), speed: .natural)
+        }
+    }
+
+    /// Plays one character from the breakdown, slowly.
+    func playCharacter(_ character: String) {
+        Task {
+            await dependencies.speech.speak(character, role: .target(languageCode), speed: .slow)
         }
     }
 
@@ -158,7 +223,16 @@ final class ResultModel: Identifiable, Hashable {
         }
     }
 
-    // MARK: - Versions
+    // MARK: - Options and versions
+
+    /// Picks another option; it plays like a new translation.
+    func select(option index: Int) {
+        guard options.indices.contains(index), index != selectedOption else { return }
+        dependencies.speech.stop()
+        selectedOption = index
+        currentDidChange()
+        playIfAutoPlay()
+    }
 
     /// "Try another version": translates again; the current one stays reachable.
     func retry() async {
@@ -170,7 +244,7 @@ final class ResultModel: Identifiable, Hashable {
             let next = try await dependencies.translation.translate(
                 TranslationRequest(english: english, language: languageCode, register: register)
             )
-            replaceCurrent(with: next)
+            replaceVersion(with: next)
         } catch {
             retryError = error.userMessage
         }
@@ -179,7 +253,7 @@ final class ResultModel: Identifiable, Hashable {
     /// Uses a candidate from a clarification.
     func apply(_ candidate: TranslationResult, clarification: String) {
         clarifications.append(Clarification(text: clarification, previousTargetText: current.targetText, date: .now))
-        replaceCurrent(with: candidate)
+        replaceVersion(with: [candidate])
     }
 
     /// Records a clarification that kept the current translation.
@@ -191,20 +265,43 @@ final class ResultModel: Identifiable, Hashable {
     func backToPreviousVersion() {
         guard let previous = previousVersions.popLast() else { return }
         dependencies.speech.stop()
-        current = previous
-        refreshDuplicateCheck()
-        highlightedWord = nil
+        options = previous.options
+        selectedOption = previous.selected
+        currentDidChange()
         persistEdit()
     }
 
-    private func replaceCurrent(with next: TranslationResult) {
+    private func replaceVersion(with next: [TranslationResult]) {
+        guard !next.isEmpty else { return }
         dependencies.speech.stop()
-        previousVersions.append(current)
-        current = next
-        refreshDuplicateCheck()
-        highlightedWord = nil
+        previousVersions.append(Version(options: options, selected: selectedOption))
+        options = next
+        selectedOption = 0
+        currentDidChange()
         persistEdit()
         playIfAutoPlay()
+    }
+
+    private func currentDidChange() {
+        refreshDuplicateCheck()
+        refreshBreakdown()
+        highlightedWord = nil
+        alternation.reset()
+    }
+
+    /// A breakdown model for the current text, reusing one fetched earlier.
+    private func refreshBreakdown() {
+        let text = current.targetText
+        breakdown = CharacterBreakdownModel(
+            text: text, languageCode: languageCode, saved: loadedBreakdowns[text], client: dependencies.translation
+        )
+        breakdown.onLoaded = { [weak self] entries in
+            guard let self else { return }
+            loadedBreakdowns[text] = entries
+            if editing != nil, current.targetText == text {
+                persistEdit()
+            }
+        }
     }
 
     /// Writes the current version to the saved phrase being edited. The
@@ -221,6 +318,7 @@ final class ResultModel: Identifiable, Hashable {
         phrase.level = current.level
         phrase.promptVersion = current.promptVersion
         phrase.clarifications = clarifications
+        phrase.characterBreakdown = loadedBreakdowns[current.targetText]
         phrase.updatedAt = now
         do {
             try dependencies.phrases.save()
@@ -275,6 +373,7 @@ final class ResultModel: Identifiable, Hashable {
         phrase.promptVersion = current.promptVersion
         phrase.embedding = dependencies.embeddings.embedding(for: english).map(EmbeddingCoding.encode)
         phrase.clarifications = clarifications
+        phrase.characterBreakdown = loadedBreakdowns[current.targetText]
         phrase.createdAt = now
         phrase.updatedAt = now
         phrase.cardState = .new(due: now)

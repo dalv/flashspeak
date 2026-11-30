@@ -21,7 +21,6 @@ struct PhraseDetailScreen: View {
     }
 
     var body: some View {
-        @Bindable var model = model
         ScrollView {
             VStack(alignment: .leading, spacing: DS.Spacing.m) {
                 Text("“\(phrase.englishText)”")
@@ -33,9 +32,7 @@ struct PhraseDetailScreen: View {
                     isPlaying: model.isPlaying,
                     onPlay: model.play,
                     controls: {
-                        SegmentedControl(selection: $model.speed, options: PlaybackSpeed.allCases, variant: .inline) {
-                            Text($0.title)
-                        }
+                        PlayingSpeedLabel(speed: model.playingSpeed)
                     },
                     footer: {
                         if !model.current.gloss.isEmpty {
@@ -43,6 +40,10 @@ struct PhraseDetailScreen: View {
                             ResultWordGrid(gloss: model.current.gloss, highlighted: model.highlightedWord, onTap: model.playWord)
                         }
                         ResultNotes(alternative: model.current.alternative, usageNote: model.current.usageNote)
+                        if model.breakdown.isAvailable {
+                            Divider().overlay(DS.Color.hairline)
+                            CharacterBreakdownSection(model: model.breakdown, onPlayCharacter: model.playCharacter)
+                        }
                     }
                 )
 

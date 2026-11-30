@@ -79,7 +79,7 @@ final class ClarifyModel: Identifiable {
     func play(_ candidate: TranslationResult) {
         let speech = dependencies.speech
         let language = result.languageCode
-        Task { await speech.speak(candidate.targetText, role: .target(language), speed: result.speed) }
+        Task { await speech.speak(candidate.targetText, role: .target(language), speed: .natural) }
     }
 
     /// Back to the input to try a different clarification.

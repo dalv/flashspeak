@@ -106,10 +106,10 @@
             switch name {
             case "clarify", "clarifyReply":
                 let english = Self.english(for: languageCode)
-                guard let translation = try? await FakeTranslationClient().translate(
+                guard let options = try? await FakeTranslationClient().translate(
                     TranslationRequest(english: english, language: languageCode, register: .casual)
                 ) else { return }
-                let result = ResultModel(english: english, source: .spoken, translation: translation, dependencies: dependencies)
+                let result = ResultModel(english: english, source: .spoken, options: options, dependencies: dependencies)
                 let model = ClarifyModel(result: result, dependencies: dependencies)
                 clarify = model
                 if name == "clarifyReply" {

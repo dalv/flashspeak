@@ -44,10 +44,12 @@ struct FlashcardsScreen: View {
                         gloss: phrase.gloss,
                         usageNote: phrase.usageNote,
                         isPlaying: model.isPlaying,
+                        playingSpeed: model.playingSpeed,
                         highlightedWord: model.highlightedWord,
+                        breakdown: model.breakdown,
                         onPlay: model.play,
-                        onWordByWord: model.playWordByWord,
-                        onWord: model.playWord(at:)
+                        onWord: model.playWord(at:),
+                        onCharacter: model.playCharacter
                     )
                     .transition(.opacity)
 

@@ -19,15 +19,22 @@ struct ResultScreen: View {
 
                 ResultDuplicateBanner(check: model.duplicate)
 
+                if model.options.count > 1 {
+                    ResultOptionsPicker(
+                        options: model.options.map { PhraseContent(english: model.english, native: $0.targetText, reading: $0.reading, romanization: $0.romanization) },
+                        selected: model.selectedOption,
+                        onSelect: model.select(option:),
+                        onPlay: model.playOption(at:)
+                    )
+                }
+
                 PhraseCard(
                     content,
                     register: model.register.title,
                     isPlaying: model.isPlaying,
                     onPlay: model.play,
                     controls: {
-                        SegmentedControl(selection: $model.speed, options: PlaybackSpeed.allCases, variant: .inline) {
-                            Text($0.title)
-                        }
+                        PlayingSpeedLabel(speed: model.playingSpeed)
                     },
                     footer: {
                         if !model.current.gloss.isEmpty {
@@ -35,6 +42,10 @@ struct ResultScreen: View {
                             ResultWordGrid(gloss: model.current.gloss, highlighted: model.highlightedWord, onTap: model.playWord)
                         }
                         ResultNotes(alternative: model.current.alternative, usageNote: model.current.usageNote)
+                        if model.breakdown.isAvailable {
+                            Divider().overlay(DS.Color.hairline)
+                            CharacterBreakdownSection(model: model.breakdown, onPlayCharacter: model.playCharacter)
+                        }
                     }
                 )
 

@@ -6,13 +6,25 @@ struct FakeTranslationClient: TranslationClient {
     var delay: Duration = .zero
     var failure: TranslationError?
 
-    func translate(_ request: TranslationRequest) async throws(TranslationError) -> TranslationResult {
+    func translate(_ request: TranslationRequest) async throws(TranslationError) -> [TranslationResult] {
         try await wait()
         let list = Self.samples[request.language] ?? Self.samples["zh-CN"]!
         if let match = list.first(where: { $0.english.lowercased() == request.english.lowercased() }) {
-            return match.result
+            return [match.result] + match.others
         }
-        return Self.sample(for: request.language, index: request.english.count % 4)
+        return [Self.sample(for: request.language, index: request.english.count % 4)]
+    }
+
+    /// Breaks down the characters it knows; others get no parts.
+    func breakdown(_ request: BreakdownRequest) async throws(TranslationError) -> [CharacterEntry] {
+        try await wait()
+        var seen = Set<String>()
+        return request.text.matches(of: #/\p{Script=Han}/#).compactMap { match in
+            let character = String(match.output)
+            guard seen.insert(character).inserted else { return nil }
+            return Self.characters[character]
+                ?? CharacterEntry(character: character, romanization: "", meaning: "", components: [], mnemonic: "")
+        }
     }
 
     func clarify(_ request: ClarificationRequest) async throws(TranslationError) -> ClarificationResult {
@@ -50,6 +62,7 @@ struct FakeTranslationClient: TranslationClient {
     private struct Sample {
         let english: String
         let result: TranslationResult
+        var others: [TranslationResult] = []
     }
 
     private static func sample(for language: String, index: Int) -> TranslationResult {
@@ -67,6 +80,34 @@ struct FakeTranslationClient: TranslationClient {
         )
     }
 
+    private static let characters: [String: CharacterEntry] = {
+        func entry(_ character: String, _ romanization: String, _ meaning: String, _ parts: [(String, String, String)], _ mnemonic: String) -> (String, CharacterEntry) {
+            (character, CharacterEntry(
+                character: character, romanization: romanization, meaning: meaning,
+                components: parts.map { CharacterComponent(component: $0.0, romanization: $0.1, meaning: $0.2) },
+                mnemonic: mnemonic
+            ))
+        }
+        return Dictionary(uniqueKeysWithValues: [
+            entry("如", "rú", "as, as if", [("女", "nǚ", "woman"), ("口", "kǒu", "mouth / opening")], "A wife 女 following her husband's words 口"),
+            entry("果", "guǒ", "fruit, result", [("田", "tián", "field"), ("木", "mù", "tree / wood")], "Fruit 田 growing on a tree 木"),
+            entry("你", "nǐ", "you", [("亻", "rén", "person"), ("尔", "ěr", "you")], "The pronoun 尔 for a person 亻"),
+            entry("能", "néng", "can, able", [("厶", "sī", "private"), ("月", "ròu", "flesh"), ("匕", "bǐ", "spoon")], "Once a picture of a bear, an animal strong enough to do anything"),
+            entry("再", "zài", "again", [("一", "yī", "one"), ("冉", "rǎn", "frame")], "One 一 more layer on the frame 冉: again"),
+            entry("说", "shuō", "say, speak", [("讠", "yán", "speech"), ("兑", "duì", "exchange")], "Exchanging 兑 words 讠: to speak"),
+            entry("一", "yī", "one", [], "A single stroke: one"),
+            entry("遍", "biàn", "a time; all over", [("辶", "chuò", "walk"), ("扁", "biǎn", "flat")], "Walking 辶 all over; 扁 gives the sound biǎn"),
+            entry("吗", "ma", "(question)", [("口", "kǒu", "mouth"), ("马", "mǎ", "horse")], "A mouth 口 asking; 马 gives the sound mǎ"),
+            entry("慢", "màn", "slow", [("忄", "xīn", "heart"), ("曼", "màn", "long, drawn out")], "A heart 忄 drawn out long 曼: slow"),
+            entry("点", "diǎn", "a little; dot", [("占", "zhàn", "occupy"), ("灬", "huǒ", "fire")], "Little dots of fire 灬; 占 gives the sound"),
+            entry("会", "kai", "meet, gather", [("人", "hito", "person"), ("云", "un", "say")], "People 人 gathering to talk 云"),
+            entry("計", "kei", "measure, count", [("言", "gen", "words"), ("十", "jū", "ten")], "Saying 言 the numbers up to ten 十: counting"),
+            entry("願", "nega", "wish, request", [("原", "gen", "origin"), ("頁", "ketsu", "head")], "A wish from your head 頁; 原 gives the sound gen"),
+            entry("勘", "kan", "intuition, check", [("甚", "jin", "very"), ("力", "ryoku", "power")], "Working very 甚 hard 力 to check the sum"),
+            entry("定", "jō", "settle, fix", [("宀", "ben", "roof"), ("疋", "hiki", "foot")], "Feet 疋 settled under a roof 宀"),
+        ])
+    }()
+
     private static let samples: [String: [Sample]] = [
         "zh-CN": [
             Sample(english: "Can you say that one more time, slowly?", result: result(
@@ -82,7 +123,18 @@ struct FakeTranslationClient: TranslationClient {
                     GlossPair(target: "一点", romanization: "yìdiǎn", english: "a bit"),
                 ],
                 literal: "you can again say one time? slow a bit.", level: 2
-            )),
+            ), others: [result(
+                "可以再说一次吗？慢点儿。", "Kěyǐ zài shuō yí cì ma? Màn diǎnr.",
+                gloss: [
+                    GlossPair(target: "可以", romanization: "kěyǐ", english: "can"),
+                    GlossPair(target: "再", romanization: "zài", english: "again"),
+                    GlossPair(target: "说", romanization: "shuō", english: "say"),
+                    GlossPair(target: "一次", romanization: "yí cì", english: "one time"),
+                    GlossPair(target: "吗", romanization: "ma", english: "(question)"),
+                    GlossPair(target: "慢点儿", romanization: "màn diǎnr", english: "a bit slower"),
+                ],
+                literal: "can again say one time? slow a-bit.", level: 2, note: "慢点儿 sounds a little more northern and relaxed."
+            )]),
             Sample(english: "Where's the bathroom?", result: result(
                 "洗手间在哪儿？", "Xǐshǒujiān zài nǎr?",
                 gloss: [
@@ -118,7 +170,11 @@ struct FakeTranslationClient: TranslationClient {
                     GlossPair(target: "di", english: "on/at"), GlossPair(target: "jalan", english: "road"),
                 ],
                 literal: "I already at road.", level: 2, note: "udah is the spoken form of sudah."
-            )),
+            ), others: [result(
+                "Aku lagi otw.", nil,
+                gloss: [GlossPair(target: "Aku", english: "I"), GlossPair(target: "lagi", english: "(in progress)"), GlossPair(target: "otw", english: "on the way")],
+                literal: "I currently on-the-way.", level: 2, note: "otw (from English \"on the way\") is common in chats and with friends."
+            )]),
             Sample(english: "How much is this?", result: result(
                 "Ini berapa?", nil,
                 gloss: [GlossPair(target: "Ini", english: "this"), GlossPair(target: "berapa", english: "how much")],
@@ -144,7 +200,14 @@ struct FakeTranslationClient: TranslationClient {
                     GlossPair(target: "주세요", romanization: "juseyo", english: "please give"),
                 ],
                 literal: "iced americano one cup please-give", level: 1
-            )),
+            ), others: [result(
+                "아이스 아메리카노 하나요", "aiseu amerikano hanayo",
+                gloss: [
+                    GlossPair(target: "아이스 아메리카노", romanization: "aiseu amerikano", english: "iced Americano"),
+                    GlossPair(target: "하나요", romanization: "hanayo", english: "one, please"),
+                ],
+                literal: "iced americano one (polite)", level: 1, note: "Shorter; what most people say at the counter."
+            )]),
             Sample(english: "For here, please", result: result(
                 "여기서 마시고 갈게요", "yeogiseo masigo galgeyo",
                 gloss: [
@@ -173,7 +236,14 @@ struct FakeTranslationClient: TranslationClient {
                     GlossPair(target: "お願いします", romanization: "onegaishimasu", english: "please"),
                 ],
                 literal: "bill please", level: 2
-            )),
+            ), others: [result(
+                "お勘定お願いします", "okanjō onegaishimasu", reading: "おかんじょう おねがいします",
+                gloss: [
+                    GlossPair(target: "お勘定", romanization: "okanjō", english: "the bill"),
+                    GlossPair(target: "お願いします", romanization: "onegaishimasu", english: "please"),
+                ],
+                literal: "bill please", level: 2, note: "お勘定 is common in izakaya and traditional restaurants."
+            )]),
             Sample(english: "I'm already on my way.", result: result(
                 "もう向かってるよ", "mō mukatteru yo", reading: "もう むかってるよ",
                 gloss: [

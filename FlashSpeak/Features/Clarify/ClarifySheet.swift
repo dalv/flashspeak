@@ -148,10 +148,10 @@ private struct ClarifySheetPreview: View {
             let dependencies = AppDependencies.preview()
             dependencies.settings.currentLanguageCode = languageCode
             let english = "Let's take a taxi"
-            if let translation = try? await FakeTranslationClient().translate(
+            if let options = try? await FakeTranslationClient().translate(
                 TranslationRequest(english: english, language: languageCode, register: .casual)
             ) {
-                let result = ResultModel(english: english, source: .spoken, translation: translation, dependencies: dependencies)
+                let result = ResultModel(english: english, source: .spoken, options: options, dependencies: dependencies)
                 model = ClarifyModel(result: result, dependencies: dependencies)
             }
         }

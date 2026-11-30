@@ -5,8 +5,10 @@ struct WorkerTranslationClient: TranslationClient {
     let baseURL: URL
     var session: URLSession = .shared
 
-    func translate(_ request: TranslationRequest) async throws(TranslationError) -> TranslationResult {
-        try await post("v2/translate", request)
+    func translate(_ request: TranslationRequest) async throws(TranslationError) -> [TranslationResult] {
+        let response: TranslateResponse = try await post("v2/translate", request)
+        guard !response.options.isEmpty else { throw .invalidResponse }
+        return response.options
     }
 
     func clarify(_ request: ClarificationRequest) async throws(TranslationError) -> ClarificationResult {
@@ -18,12 +20,19 @@ struct WorkerTranslationClient: TranslationClient {
         return response.phrases
     }
 
+    func breakdown(_ request: BreakdownRequest) async throws(TranslationError) -> [CharacterEntry] {
+        let response: BreakdownResponse = try await post("v2/breakdown", request)
+        return response.characters
+    }
+
     func flag(_ report: TranslationFlag) async throws(TranslationError) {
         let _: FlagResponse = try await post("v2/flag", report)
     }
 
     // MARK: - Private
 
+    private struct TranslateResponse: Decodable { var options: [TranslationResult] }
+    private struct BreakdownResponse: Decodable { var characters: [CharacterEntry] }
     private struct SuggestionResponse: Decodable { var phrases: [SuggestedPhrase] }
     private struct FlagResponse: Decodable { var ok: Bool }
     private struct ErrorResponse: Decodable { var error: String }

@@ -81,12 +81,12 @@ final class NewPhraseModel: Identifiable {
         let languageCode = dependencies.settings.currentLanguageCode
         let register = dependencies.settings.settings(for: languageCode).register
         do {
-            let translation = try await dependencies.translation.translate(
+            let options = try await dependencies.translation.translate(
                 TranslationRequest(english: english, language: languageCode, register: register)
             )
             dependencies.usage.recordTranslation()
             pendingEnglish = nil
-            result = ResultModel(english: english, source: source, translation: translation, dependencies: dependencies)
+            result = ResultModel(english: english, source: source, options: options, dependencies: dependencies)
         } catch .limitReached {
             pendingEnglish = english
             showsPaywall = true

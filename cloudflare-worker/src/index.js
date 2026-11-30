@@ -4,7 +4,7 @@ import * as v2 from "./v2/handlers.js";
 
 // Routes:
 //   POST /              legacy 1.x endpoint, unchanged (decision 0008)
-//   POST /v2/translate  POST /v2/clarify  POST /v2/suggest  POST /v2/flag
+//   POST /v2/translate  POST /v2/clarify  POST /v2/suggest  POST /v2/breakdown  POST /v2/flag
 //   GET  /v2/config
 // No auth or server-side limits until the App Store release (decision 0010).
 
@@ -18,6 +18,7 @@ const POST_ROUTES = {
   "/v2/translate": v2.translate,
   "/v2/clarify": v2.clarify,
   "/v2/suggest": v2.suggest,
+  "/v2/breakdown": v2.breakdown,
 };
 
 export default {

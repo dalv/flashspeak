@@ -40,6 +40,14 @@ struct SuggestionRequest: Codable, Hashable, Sendable {
     var count: Int
 }
 
+/// `POST /v2/breakdown`
+struct BreakdownRequest: Codable, Hashable, Sendable {
+    /// The phrase in native script.
+    var text: String
+    /// "zh-CN" or "ja".
+    var language: String
+}
+
 /// `POST /v2/flag`
 struct TranslationFlag: Codable, Hashable, Sendable {
     var english: String

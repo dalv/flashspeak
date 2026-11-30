@@ -87,7 +87,7 @@ struct CaptureFlowTests {
     @Test func clarificationHistoryIsSentWithTheNextRound() async throws {
         let result = try await translated()
         result.apply(result.current, clarification: "more informal")
-        #expect(result.clarificationHistory == [ClarificationTurn(clarification: "more informal", targetText: result.previousVersions[0].targetText)])
+        #expect(result.clarificationHistory == [ClarificationTurn(clarification: "more informal", targetText: result.previousVersions[0].options[0].targetText)])
     }
 
     @Test func freeUsersCanClarifyThreeTimesPerPhrase() async throws {

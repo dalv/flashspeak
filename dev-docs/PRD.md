@@ -134,7 +134,9 @@ Users can also type their own category (for example "at acro practice").
 **Result card**
 
 - English phrase, target-language phrase in native script, romanization (for Mandarin, Japanese, Korean), and a word-by-word gloss that can be expanded.
-- Audio plays automatically if the auto-play setting is on, with a speed control (see Speech and audio spec) and a replay button.
+- When there are several equally natural ways to say it, up to three options are listed above the card; the user picks one (it fills the card and is the one saved), or clarifies ([0024](decisions/0024-result-options-and-speed-alternation.md)).
+- For Mandarin and Japanese, a collapsed "Character breakdown": each character's reading, meaning, components and a memory hint, fetched when first opened and saved with the phrase ([0025](decisions/0025-character-breakdown-on-demand.md)).
+- Audio plays automatically at natural speed if the auto-play setting is on. Tapping Play alternates slow and natural, starting with slow.
 - Actions: Save, Clarify (see below), Try another version (re-translate), Discard.
 - If the phrase already exists in the set, the card says so and shows the existing card instead of saving a duplicate.
 
@@ -205,7 +207,7 @@ A register setting (casual / neutral / polite) can override the default per lang
 - Translation in native script.
 - Romanization: pinyin with tone marks; Hepburn romaji (plus kana reading for kanji); Revised Romanization for Korean. None for Indonesian.
 - A literal word-by-word gloss.
-- One alternative version when a common one exists (for example more casual).
+- Up to three equally natural options when natives genuinely say it several ways (replaces the single "alternative" line, [0024](decisions/0024-result-options-and-speed-alternation.md)).
 - A short usage note when it matters ("used with friends only").
 - An estimated level (see Duplicate detection and proficiency levels).
 
@@ -240,7 +242,7 @@ For this overhaul all speech runs on the device with Apple's own frameworks: tra
 | --- | --- | --- |
 | Natural | Normal speed | Result card, flashcards (default) |
 | Slow | About 0.6 to 0.75 of natural speed, pitch unchanged | Suggested phrases, audio recall (default) |
-| Word by word | Each word on its own with a short pause, highlighted as it plays | On demand from any card |
+| Word by word | Each word on its own with a short pause, highlighted as it plays | Not offered on cards since [0024](decisions/0024-result-options-and-speed-alternation.md); tap a word instead |
 
 - Speed is set through the speaking rate of Apple's voices, so switching is instant and pitch stays natural.
 - Word-by-word mode uses the word positions Apple's speech engine reports while speaking, to highlight each word and pause between words.

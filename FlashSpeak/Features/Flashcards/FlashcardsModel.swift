@@ -12,7 +12,11 @@ final class FlashcardsModel {
     private(set) var isFlipped = false
     private(set) var reviewedCount = 0
     private(set) var isPlaying = false
+    /// The speed of the play in progress, shown next to the play button.
+    private(set) var playingSpeed: PlaybackSpeed?
     private(set) var highlightedWord: Int?
+    /// The current card's character breakdown (Mandarin and Japanese).
+    private(set) var breakdown: CharacterBreakdownModel?
     private(set) var sections: [PhraseSection] = [.all]
     private(set) var errorMessage: String?
 
@@ -25,6 +29,7 @@ final class FlashcardsModel {
 
     @ObservationIgnored let dependencies: AppDependencies
     @ObservationIgnored private var playback: Task<Void, Never>?
+    @ObservationIgnored private var alternation = PlaybackAlternation()
 
     /// A card rated Hard comes back in this session if it is due within this window.
     static let requeueWindow: TimeInterval = 15 * 60
@@ -89,6 +94,7 @@ final class FlashcardsModel {
         }
         position = 0
         isFlipped = false
+        cardDidChange()
         if isReversed {
             playFront()
         }
@@ -110,7 +116,8 @@ final class FlashcardsModel {
         guard current != nil, !isFlipped else { return }
         isFlipped = true
         if dependencies.settings.autoPlay {
-            play()
+            stopPlayback()
+            speak(current?.targetText ?? "", speed: .natural, highlightingIn: current)
         }
     }
 
@@ -142,6 +149,7 @@ final class FlashcardsModel {
         }
         position += 1
         isFlipped = false
+        cardDidChange()
         if isReversed {
             playFront()
         }
@@ -155,13 +163,34 @@ final class FlashcardsModel {
             stopPlayback()
             return
         }
-        speak(phrase.targetText, speed: dependencies.settings.defaultSpeed, highlightingIn: phrase)
+        speak(phrase.targetText, speed: alternation.takeTap(), highlightingIn: phrase)
     }
 
-    func playWordByWord() {
+    /// Plays one character from the breakdown, slowly.
+    func playCharacter(_ character: String) {
         guard let phrase = current else { return }
         stopPlayback()
-        speak(phrase.targetText, speed: .wordByWord, highlightingIn: phrase)
+        playback = Task {
+            await dependencies.speech.speak(character, role: .target(phrase.languageCode), speed: .slow)
+        }
+    }
+
+    private func cardDidChange() {
+        alternation.reset()
+        guard let phrase = current else {
+            breakdown = nil
+            return
+        }
+        let model = CharacterBreakdownModel(
+            text: phrase.targetText, languageCode: phrase.languageCode,
+            saved: phrase.characterBreakdown, client: dependencies.translation
+        )
+        model.onLoaded = { [weak self, weak phrase, text = phrase.targetText] entries in
+            guard let phrase, phrase.targetText == text else { return }
+            phrase.characterBreakdown = entries
+            try? self?.dependencies.phrases.save()
+        }
+        breakdown = model
     }
 
     func playWord(at index: Int) {
@@ -189,11 +218,13 @@ final class FlashcardsModel {
         playback = nil
         dependencies.speech.stop()
         isPlaying = false
+        playingSpeed = nil
         highlightedWord = nil
     }
 
     private func speak(_ text: String, speed: PlaybackSpeed, highlightingIn phrase: Phrase?) {
         isPlaying = true
+        playingSpeed = speed
         let gloss = phrase?.gloss ?? []
         playback = Task {
             await dependencies.speech.speak(text, role: .target(languageCode), speed: speed) { [weak self] range in
@@ -201,6 +232,7 @@ final class FlashcardsModel {
             }
             guard !Task.isCancelled else { return }
             isPlaying = false
+            playingSpeed = nil
             highlightedWord = nil
         }
     }

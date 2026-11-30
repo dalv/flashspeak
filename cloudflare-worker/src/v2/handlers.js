@@ -1,5 +1,6 @@
+import { UpstreamError } from "../anthropic.js";
 import { languageFor, REGISTERS } from "../languages.js";
-import * as prompts from "../prompts/v1.js";
+import * as prompts from "../prompts/v2.js";
 
 // v2 endpoint logic. `generate(options)` performs the model call; it is
 // injected so the handlers can be tested without the API.
@@ -53,9 +54,53 @@ export async function translate(body, generate) {
   const raw = await generate({
     system: prompts.translateSystem(lang, register),
     user: prompts.translateUser(english),
-    schema: prompts.TRANSLATION_SCHEMA,
+    schema: prompts.TRANSLATE_SCHEMA,
   });
-  return toTranslation(raw, lang);
+  const options = (Array.isArray(raw.options) ? raw.options : [])
+    .map((o) => toTranslation(o, lang))
+    .filter((o) => o.targetText)
+    .filter((o, i, all) => all.findIndex((x) => x.targetText === o.targetText) === i)
+    .slice(0, prompts.MAX_OPTIONS);
+  if (options.length === 0) throw new UpstreamError(502, "Failed to parse translation");
+  return { options };
+}
+
+const BREAKDOWN_LANGUAGES = ["zh-CN", "ja"];
+const MAX_CHARACTERS = 30;
+
+/** The unique Han characters of `text`, in order of first appearance. */
+export function hanCharacters(text) {
+  const han = (text.match(/\p{Script=Han}/gu) ?? []).filter((c) => c !== "々" && c !== "〆");
+  return [...new Set(han)].slice(0, MAX_CHARACTERS);
+}
+
+export async function breakdown(body, generate) {
+  const text = requireText(body.text, "text");
+  const lang = requireLanguage(body.language);
+  if (!BREAKDOWN_LANGUAGES.includes(body.language)) {
+    throw new BadRequest(`No character breakdown for language: ${body.language}`);
+  }
+  const characters = hanCharacters(text);
+  if (characters.length === 0) return { characters: [] };
+
+  const raw = await generate({
+    system: prompts.breakdownSystem(lang),
+    user: prompts.breakdownUser(text, characters),
+    schema: prompts.BREAKDOWN_SCHEMA,
+  });
+  const str = (v) => String(v ?? "").trim();
+  const entries = (Array.isArray(raw.characters) ? raw.characters : [])
+    .filter((c) => characters.includes(str(c.character)))
+    .map((c) => ({
+      character: str(c.character),
+      romanization: str(c.romanization),
+      meaning: str(c.meaning),
+      components: (Array.isArray(c.components) ? c.components : [])
+        .map((p) => ({ component: str(p.component), romanization: str(p.romanization), meaning: str(p.meaning) }))
+        .filter((p) => p.component),
+      mnemonic: str(c.mnemonic),
+    }));
+  return { characters: entries, promptVersion: prompts.VERSION };
 }
 
 export async function clarify(body, generate) {

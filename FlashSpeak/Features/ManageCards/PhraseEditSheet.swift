@@ -75,8 +75,9 @@ struct PhraseEditSheet: View {
         }
         let newTarget = target.trimmed
         if newTarget != phrase.targetText {
-            // The word-by-word gloss no longer matches hand-edited text.
+            // The word-by-word gloss and breakdown no longer match hand-edited text.
             phrase.gloss = []
+            phrase.characterBreakdown = nil
         }
         phrase.englishText = newEnglish
         phrase.targetText = newTarget

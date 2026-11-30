@@ -75,6 +75,9 @@ final class Phrase {
     var excludedFromFlashcards: Bool = false
     /// Out of audio recall, the same way.
     var excludedFromRecall: Bool = false
+    /// JSON `[CharacterEntry]`, Mandarin and Japanese only; nil until the
+    /// breakdown is first opened, and cleared when the translation changes.
+    var characterBreakdownData: Data?
 
     init(
         englishText: String,

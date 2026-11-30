@@ -25,11 +25,11 @@ struct ResultScreenPreview: View {
             let dependencies = AppDependencies.preview(isPro: true, seeded: seeded)
             self.dependencies = dependencies
             dependencies.settings.currentLanguageCode = languageCode
-            let translation = try? await FakeTranslationClient().translate(
+            let options = try? await FakeTranslationClient().translate(
                 TranslationRequest(english: english, language: languageCode, register: .casual)
             )
-            if let translation {
-                model = ResultModel(english: english, source: .spoken, translation: translation, dependencies: dependencies)
+            if let options {
+                model = ResultModel(english: english, source: .spoken, options: options, dependencies: dependencies)
             }
         }
     }

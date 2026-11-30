@@ -17,6 +17,11 @@ extension Phrase {
         set { clarificationsData = Self.encode(newValue) }
     }
 
+    var characterBreakdown: [CharacterEntry]? {
+        get { Self.decode(characterBreakdownData) }
+        set { characterBreakdownData = newValue.flatMap { Self.encode($0) } }
+    }
+
     var cardState: CardState {
         get {
             CardState(

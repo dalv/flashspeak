@@ -29,15 +29,11 @@
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		2F17743C03B2715622D6D8AD /* FlashSpeakTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-			);
 			path = FlashSpeakTests;
 			sourceTree = "<group>";
 		};
 		F5FDF92C2EE6C334002671F7 /* FlashSpeak */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-			);
 			path = FlashSpeak;
 			sourceTree = "<group>";
 		};
