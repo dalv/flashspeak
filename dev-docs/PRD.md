@@ -311,7 +311,8 @@ Audio recall is a hands-free listening session: hear the English, try to say it 
 
 - Touch and hold anywhere pauses; releasing resumes. A small hint explains this on the first session.
 - The pause works in the thinking gap and after the translation.
-- Swipe to skip to the next phrase.
+- Swipe left to skip to the next phrase, right to go back to the previous one.
+- Tap the speed at the top to switch between slow and natural.
 
 **Settings for this mode:** thinking gap (1–15 seconds; default 5), playback speed, how many times the translation plays (1–5; default 2), and the pause after each play (1–10 seconds; default 2).
 

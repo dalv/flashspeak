@@ -32,6 +32,8 @@ struct PlayButton: View {
     private let isPlaying: Bool
     private let action: () -> Void
 
+    @State private var isSwapDone = false
+
     @Environment(\.languageTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -46,7 +48,7 @@ struct PlayButton: View {
             Label(isPlaying ? "Stop" : "Play", systemImage: isPlaying ? "waveform" : "play.fill")
                 .labelStyle(.iconOnly)
                 .font(.system(size: size.diameter * 0.38, weight: .semibold))
-                .symbolEffect(.variableColor.iterative, isActive: isPlaying && !reduceMotion)
+                .symbolEffect(.variableColor.iterative, isActive: isPlaying && isSwapDone && !reduceMotion)
                 .contentTransition(.symbolEffect(.replace))
                 .foregroundStyle(size.isFilled ? DS.Color.onAccent : theme.accentText)
                 .frame(width: size.diameter, height: size.diameter)
@@ -54,7 +56,17 @@ struct PlayButton: View {
                 .contentShape(.circle)
         }
         .buttonStyle(.plain)
+        // Pulsing before the swap ends draws the waveform over the play icon.
+        .task(id: isPlaying) {
+            isSwapDone = false
+            guard isPlaying else { return }
+            try? await Task.sleep(for: Self.swapDuration)
+            guard !Task.isCancelled else { return }
+            isSwapDone = true
+        }
     }
+
+    private static let swapDuration: Duration = .milliseconds(600)
 }
 
 #Preview(traits: .modifier(DesignSystemPreview())) {

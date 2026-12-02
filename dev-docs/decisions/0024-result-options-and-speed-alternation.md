@@ -18,6 +18,6 @@ The result card offered three playback speeds (Natural, Slow, Word by word) as a
 - `Phrase.alternative` stays in the schema (CloudKit is additive only) and older phrases still show their "Also:" line; new phrases leave it empty.
 - The default playback speed setting no longer affects the result card or flashcard back (it still applies to the listening-first flashcard front).
 - `PlaybackSpeed.wordByWord` and its synthesizer support remain, unused by these screens.
-- The app needs the new Worker: until it is deployed, use `-localWorker`.
+- The app needs the new Worker (deployed 2026-12-02). Overhaul builds made before this change can no longer translate.
 
 Source: Vlad's review of the result screen, 2026-11-30.

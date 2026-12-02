@@ -46,7 +46,7 @@ Status: Done (Parts A and B built; awaiting your review on device)
 - [x] Onboarding (first language)
 - [x] Checkpoint 1: real translations and clarifications from the local Worker in all four languages (2026-10-01)
 - [ ] Audio not heard in the simulator; check voices and sound on a device
-- [x] Result card review changes (2026-11-30): pickable translation options, Play alternates Slow/Natural, character breakdown for Mandarin and Japanese ([0024](decisions/0024-result-options-and-speed-alternation.md), [0025](decisions/0025-character-breakdown-on-demand.md)). Worker prompt 2026-12.1 and `/v2/breakdown` tested with unit tests only; not deployed.
+- [x] Result card review changes (2026-11-30): pickable translation options, Play alternates Slow/Natural, character breakdown for Mandarin and Japanese ([0024](decisions/0024-result-options-and-speed-alternation.md), [0025](decisions/0025-character-breakdown-on-demand.md)). Worker prompt 2026-12.1 and `/v2/breakdown` deployed 2026-12-02 and checked live.
 
 ## 4. Review
 
@@ -72,7 +72,7 @@ Status: Not started
 
 ## Next steps
 
-- **Worker:** the local `.dev.vars` API key is rejected (401), so the new translate options and `/v2/breakdown` haven't been tried against Claude yet. Update the key, check with `wrangler dev`, then deploy (with your go-ahead); the app's new translate shape needs the new Worker.
+- **Worker:** the Japanese breakdown gave 願 as "gan" in お願いします (should be "nega"); translations took 3.4–5.6 s in a live check (goal: under 5 s to playback). The local `.dev.vars` API key is rejected (401).
 - **Your review** of the Phase 4 screens and the choices in [0021](decisions/0021-phase-4-interpretations.md). DEBUG launch arguments open any screen with sample data: `-demo <name>` with `-demoLanguage zh-CN|id|ko|ja`. Names: home, onboarding, paywall, speak, listening, type, suggest, suggested, result, duplicate, clarify, clarifyReply, flashcards, flashcardBack, caughtUp, recall, recallThinking, recallAnswer, manage, card, presets, presetDetail, presetConfirm, settings. `-legacyUI` opens the old app. Translations hit the deployed Worker by default; `-localWorker` uses `wrangler dev` instead and `-fakeTranslation` uses canned samples.
 - **Device test** (the list under Phase 4).
 - **Native review** of the preset content and the translation evaluation set.

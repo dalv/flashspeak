@@ -157,6 +157,59 @@ struct AudioRecallTests {
         #expect(session.isFinished)
     }
 
+    @Test func previousGoesBackAndStopsAtTheFirst() async throws {
+        try add("first")
+        try add("second")
+        let session = session(sleep: { _ in try await Task.sleep(for: .seconds(3600)) })
+        let first = session.phrases[0]
+        session.skip()
+        await waitUntil { session.phase == .thinking(dots: 1) }
+        #expect(session.position == 2)
+
+        session.previous()
+        #expect(session.current === first)
+        await waitUntil { session.phase == .thinking(dots: 1) && speech.spoken.last?.text == first.englishText }
+        #expect(speech.spoken.last?.text == first.englishText)
+
+        session.pause()
+        session.previous()
+        #expect(session.current === first)
+        #expect(session.phase == .english)
+        #expect(session.isPaused)
+    }
+
+    @Test func aPhraseHeardAgainCountsOnce() async throws {
+        try add("first")
+        try add("second")
+        dependencies.settings.translationPlays = 1
+        dependencies.settings.pauseAfterTranslation = 9
+        let session = session(sleep: { if $0 == .seconds(9) { try await Task.sleep(for: .seconds(3600)) } })
+        await waitUntil { session.phase == .hold }
+        session.previous()
+        await waitUntil { session.phase != .hold }
+        await waitUntil { session.phase == .hold }
+        #expect(speech.spoken.count == 4)
+        #expect(session.practisedCount == 1)
+    }
+
+    @Test func tappingTheSpeedSwitchesItAndReplaysTheAnswer() async throws {
+        try add("first")
+        dependencies.settings.pauseAfterTranslation = 9
+        let session = session(sleep: { if $0 == .seconds(9) { try await Task.sleep(for: .seconds(3600)) } })
+        // Waiting between the two plays of the answer.
+        await waitUntil { speech.spoken.count == 2 }
+        #expect(speech.spoken.last?.speed == .slow)
+
+        session.toggleSpeed()
+        #expect(session.speed == .natural)
+        await waitUntil { speech.spoken.count == 3 }
+        #expect(speech.spoken.last?.speed == .natural)
+        #expect(speech.spoken.last?.role != .english)
+
+        session.toggleSpeed()
+        #expect(session.speed == .slow)
+    }
+
     @Test func interruptionsPauseAndResume() async throws {
         try add("first")
         let session = session(sleep: { _ in try await Task.sleep(for: .seconds(3600)) })

@@ -4,7 +4,6 @@ import SwiftUI
 struct GalleryPhraseCardSection: View {
     let language: SampleLanguage
 
-    @State private var speed = "Slow"
     @State private var isPlaying = false
 
     var body: some View {
@@ -16,9 +15,7 @@ struct GalleryPhraseCardSection: View {
                     isPlaying: isPlaying,
                     onPlay: togglePlayback,
                     controls: {
-                        SegmentedControl(selection: $speed, options: ["Natural", "Slow", "Word by word"], variant: .inline) {
-                            Text($0)
-                        }
+                        PlayingSpeedLabel(speed: isPlaying ? .slow : nil)
                     }
                 )
 
@@ -27,10 +24,7 @@ struct GalleryPhraseCardSection: View {
                     showsEnglish: true,
                     alignment: .center,
                     onPlay: {},
-                    controls: {
-                        Button("Word by word") {}
-                            .buttonStyle(.inline)
-                    }
+                    controls: { PlayingSpeedLabel(speed: .slow) }
                 )
                 .shadow(.card)
             }

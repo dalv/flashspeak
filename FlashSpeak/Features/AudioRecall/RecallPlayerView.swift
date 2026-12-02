@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The running session, on the dark recall ground: header, the current
 /// step, progress and the hold/swipe hint. Touch and hold pauses; swipe
-/// left skips.
+/// left skips, swipe right goes back.
 struct RecallPlayerView: View {
     let session: RecallSession
     let onClose: () -> Void
@@ -11,7 +11,7 @@ struct RecallPlayerView: View {
 
     var body: some View {
         VStack(spacing: DS.Spacing.l) {
-            RecallHeader(speed: session.speed, onClose: onClose)
+            RecallHeader(speed: session.speed, onSpeed: session.toggleSpeed, onClose: onClose)
             RecallStage(session: session, showsPausedBadge: !pausedByHold)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             RecallProgressFooter(position: session.position, total: session.phrases.count, setCount: session.setCount)
@@ -25,13 +25,17 @@ struct RecallPlayerView: View {
         .accessibilityElement(children: .contain)
         .accessibilityAction(named: session.isPaused ? "Resume" : "Pause") { session.togglePause() }
         .accessibilityAction(named: "Skip") { session.skip() }
+        .accessibilityAction(named: "Previous") { session.previous() }
         .environment(\.colorScheme, .dark)
     }
 
-    /// A left swipe skips to the next phrase.
+    /// Left skips to the next phrase, right goes back to the previous one.
     private func swipeEnded(_ value: DragGesture.Value) {
-        if value.translation.width < -60, abs(value.translation.height) < 80 {
+        guard abs(value.translation.height) < 80 else { return }
+        if value.translation.width < -60 {
             session.skip()
+        } else if value.translation.width > 60 {
+            session.previous()
         }
     }
 

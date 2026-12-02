@@ -27,7 +27,7 @@ final class RecallSession {
     private(set) var index = 0
     private(set) var phase: Phase = .english
     private(set) var isPaused = false
-    private(set) var practisedCount = 0
+    private var practisedIndices: Set<Int> = []
     private(set) var startedAt: Date?
     private(set) var finishedAt: Date?
 
@@ -61,6 +61,11 @@ final class RecallSession {
 
     var speed: PlaybackSpeed {
         dependencies.settings.recallSpeed
+    }
+
+    /// Phrases whose answer has played; hearing one again doesn't count twice.
+    var practisedCount: Int {
+        practisedIndices.count
     }
 
     var current: Phrase? {
@@ -139,6 +144,33 @@ final class RecallSession {
         }
     }
 
+    /// Swipe right: the previous phrase from its English, or the first one again.
+    func previous() {
+        guard !isFinished else { return }
+        run?.cancel()
+        run = nil
+        dependencies.speech.stop()
+        step = .english
+        index = max(index - 1, 0)
+        if isPaused {
+            phase = .english
+            updateNowPlaying()
+        } else {
+            resumeRunning()
+        }
+    }
+
+    /// Switches Slow and Natural for this and later sessions. An answer being
+    /// spoken starts again at the new speed.
+    func toggleSpeed() {
+        dependencies.settings.recallSpeed = speed == .slow ? .natural : .slow
+        if phase == .answer, !isPaused {
+            run?.cancel()
+            dependencies.speech.stop()
+            resumeRunning()
+        }
+    }
+
     /// Ends the session early (leaving the screen).
     func stop() {
         guard !isFinished else {
@@ -151,6 +183,7 @@ final class RecallSession {
     // MARK: - Running
 
     private func resumeRunning() {
+        activeSeconds = elapsed
         resumedAt = clock()
         run?.cancel()
         run = Task { [weak self] in await self?.runLoop() }
@@ -168,7 +201,7 @@ final class RecallSession {
             case .english: step = .thinking
             case .thinking: step = .answer
             case .answer:
-                practisedCount += 1
+                practisedIndices.insert(index)
                 step = .hold
             case .hold:
                 step = .english

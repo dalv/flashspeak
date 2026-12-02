@@ -20,7 +20,7 @@ struct RecallProgressFooter: View {
             }
             .appTextStyle(.footnote)
             .foregroundStyle(DS.Color.recallInkSecondary)
-            Text("Hold anywhere to pause · swipe to skip")
+            Text("Hold anywhere to pause · swipe to skip or go back")
                 .appTextStyle(.footnote)
                 .foregroundStyle(DS.Color.recallInkSecondary)
                 .padding(.top, DS.Spacing.xxs)

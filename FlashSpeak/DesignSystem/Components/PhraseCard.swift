@@ -5,8 +5,8 @@ import SwiftUI
 ///
 /// Used for the translation result (`.leading`, hero size) and the
 /// flashcard back (`.center`, flashcard size, with the English on top).
-/// `controls` sits next to the play button (e.g. the playing speed);
-/// `footer` goes below (e.g. word tiles). Content, so never glass.
+/// `controls` sits next to the play button (text only when centred, e.g. the
+/// playing speed); `footer` goes below (e.g. word tiles). Content, so never glass.
 struct PhraseCard<Controls: View, Footer: View>: View {
     private let phrase: PhraseContent
     private let register: String?
@@ -73,9 +73,19 @@ struct PhraseCard<Controls: View, Footer: View>: View {
                 PhraseCardLabels(level: phrase.level, register: register)
             }
 
-            HStack(spacing: DS.Spacing.s) {
-                PlayButton(size: isCentered ? .large : .medium, isPlaying: isPlaying, action: onPlay)
-                controls
+            if isCentered {
+                // Outside the layout, so controls that come and go don't move the button.
+                PlayButton(size: .large, isPlaying: isPlaying, action: onPlay)
+                    .overlay(alignment: .leading) {
+                        controls
+                            .fixedSize()
+                            .offset(x: PlayButton.Size.large.diameter + DS.Spacing.s)
+                    }
+            } else {
+                HStack(spacing: DS.Spacing.s) {
+                    PlayButton(size: .medium, isPlaying: isPlaying, action: onPlay)
+                    controls
+                }
             }
 
             footer
